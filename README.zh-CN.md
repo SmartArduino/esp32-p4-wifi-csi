@@ -1,5 +1,7 @@
 # 用 ESP32-P4 和四路 Wi-Fi CSI 识别人体活动
 
+[![Host tests](https://github.com/SmartArduino/esp32-p4-wifi-csi/actions/workflows/host-tests.yml/badge.svg)](https://github.com/SmartArduino/esp32-p4-wifi-csi/actions/workflows/host-tests.yml)
+
 [English](README.md) · [观看实机演示](https://youtu.be/Ptpz9IlcO38) · [接线和烧录](docs/bring-up.md) · [USB 协议](Iot_Contest-main/components/uidesign/usb_host_csi/README.md)
 
 **从行走到坐下，屏幕如何变化？** 在视频 [第 54 秒](https://youtu.be/Ptpz9IlcO38?t=54) 和 [第 71 秒](https://youtu.be/Ptpz9IlcO38?t=71) 对比屏幕左下角，“行走”切换为“坐姿”。模型使用的是四块接收板采集到的 Wi-Fi 信道状态信息（CSI）。拍摄演示的相机不参与推理。

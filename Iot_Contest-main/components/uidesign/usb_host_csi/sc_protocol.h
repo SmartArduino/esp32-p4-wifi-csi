@@ -83,12 +83,15 @@ typedef struct {
 typedef struct {
     uint8_t  buf[SC_MAX_FRAME * 2];
     size_t   used;
+    size_t   consumed;  /* 下一次 feed 才移除已解析的数据，保留本批 payload。 */
 } sc_parser_t;
 
 void sc_parser_init(sc_parser_t *parser);
 
 /**
  * @brief 把一段新字节喂给解析器, 把完整帧按顺序写入 out_frames。
+ * 返回的 payload 指向 parser 内部缓冲区，在下一次 feed 或 init 前有效。
+ * 传入 NULL 和长度 0 可以继续提取未返回的完整帧。
  * @return 解析得到的帧数(>=0); 坏 CRC / 长度越界 / 版本不匹配的字节会被丢弃, 与 PC 端 SCParser 行为一致。
  */
 size_t sc_parser_feed(sc_parser_t *parser,

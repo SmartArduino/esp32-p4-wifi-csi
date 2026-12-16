@@ -4,7 +4,7 @@
 
 ## Build and flash
 
-Use the ESP-IDF shell for the version in the table. Run the commands from the **project directory**, with the serial port of the board you intend to program. The first build downloads managed dependencies. Keep the directory layout intact. On Windows, a short ASCII-only checkout path helps keep generated paths manageable.
+Activate the full ESP-IDF environment for the version in the table with its export script. For P4, verify that the shell sets `ESP_IDF_VERSION` to `5.5`. The default ESP-Hosted configuration expects an ESP32-C6 companion over SDIO. Run the commands from the **project directory**, with the serial port of the board you intend to program. The first build downloads managed dependencies. Keep the directory layout intact. On Windows, a short ASCII-only checkout path helps keep generated paths manageable.
 
 | Project | IDF | First configuration | Flash to |
 | --- | --- | --- | --- |
@@ -93,4 +93,12 @@ With raw output off, the P4 logs progress every 256 CSI frames. A startup messag
 python -m unittest discover -s tools -v
 ```
 
-The simulated port tests cover framing, CRC, response selection and settings readback. They do not connect to boards or measure model accuracy.
+The simulated port tests cover framing, CRC, response selection and settings readback. To exercise the P4 parser and decoder on a host with a C11 compiler, run these commands from the repository root in a POSIX shell.
+
+```sh
+src=Iot_Contest-main/components/uidesign/usb_host_csi
+cc -std=c11 -Wall -Wextra -I"$src" tools/test_sc_stream.c "$src/sc_protocol.c" "$src/csi_push_decode.c" -o /tmp/test_sc_stream
+/tmp/test_sc_stream
+```
+
+The C test sends four synthetic receiver records using four chunk sizes and two output capacities. It checks that every slot, timestamp and CSI payload survives fragmented and batched reads. Neither suite connects to boards or measures model accuracy.

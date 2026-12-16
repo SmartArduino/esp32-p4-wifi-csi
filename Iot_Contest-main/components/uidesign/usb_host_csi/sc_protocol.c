@@ -78,6 +78,7 @@ void sc_parser_init(sc_parser_t *parser)
         return;
     }
     parser->used = 0;
+    parser->consumed = 0;
 }
 
 /**
@@ -95,9 +96,9 @@ static size_t sc_parser_find_magic(const uint8_t *buf, size_t len)
 
 static bool sc_parser_take_frame(sc_parser_t *parser, sc_frame_t *out_frame)
 {
-    uint8_t *buf = parser->buf;
-
-    if (parser->used < SC_HEADER_SIZE) {
+    const uint8_t *buf = parser->buf + parser->consumed;
+    const size_t remaining = parser->used - parser->consumed;
+    if (remaining < SC_HEADER_SIZE) {
         return false;
     }
 
@@ -107,26 +108,15 @@ static bool sc_parser_take_frame(sc_parser_t *parser, sc_frame_t *out_frame)
     uint16_t sequence   = (uint16_t)buf[6] | ((uint16_t)buf[7] << 8);
     uint16_t payload_len= (uint16_t)buf[8] | ((uint16_t)buf[9] << 8);
 
-    if (buf[2] != SC_PROTOCOL_VERSION) {
-        /* 版本不匹配: 与 test_tool 一律向前滑一字节重同步 */
-        memmove(buf, buf + 1, parser->used - 1);
-        parser->used -= 1;
-        return false;
-    }
-    if (msg_type < SC_MSG_TYPE_REQUEST || msg_type > SC_MSG_TYPE_EVENT) {
-        memmove(buf, buf + 1, parser->used - 1);
-        parser->used -= 1;
-        return false;
-    }
-    if (payload_len > SC_MAX_PAYLOAD) {
-        memmove(buf, buf + 1, parser->used - 1);
-        parser->used -= 1;
+    if (buf[2] != SC_PROTOCOL_VERSION || msg_type < SC_MSG_TYPE_REQUEST ||
+        msg_type > SC_MSG_TYPE_EVENT || payload_len > SC_MAX_PAYLOAD) {
+        ++parser->consumed;
         return false;
     }
 
     const size_t total_len = SC_HEADER_SIZE + payload_len + SC_CRC_SIZE;
-    if (parser->used < total_len) {
-        return false; /* 数据尚未收齐, 等下次 feed */
+    if (remaining < total_len) {
+        return false;
     }
 
     const uint16_t expected_crc = sc_crc16_ccitt(buf, SC_HEADER_SIZE + payload_len);
@@ -135,9 +125,7 @@ static bool sc_parser_take_frame(sc_parser_t *parser, sc_frame_t *out_frame)
         ((uint16_t)buf[SC_HEADER_SIZE + payload_len + 1] << 8);
 
     if (expected_crc != actual_crc) {
-        /* CRC 错: 滑一字节, 让下一轮找下一个 magic */
-        memmove(buf, buf + 1, parser->used - 1);
-        parser->used -= 1;
+        ++parser->consumed;
         return false;
     }
 
@@ -148,9 +136,7 @@ static bool sc_parser_take_frame(sc_parser_t *parser, sc_frame_t *out_frame)
     out_frame->payload_len= payload_len;
     out_frame->payload    = (payload_len > 0) ? &buf[SC_HEADER_SIZE] : NULL;
 
-    /* 弹出本帧 */
-    memmove(buf, buf + total_len, parser->used - total_len);
-    parser->used -= total_len;
+    parser->consumed += total_len;
     return true;
 }
 
@@ -162,6 +148,12 @@ size_t sc_parser_feed(sc_parser_t *parser,
 {
     if (parser == NULL || (data_len > 0 && data == NULL)) {
         return 0;
+    }
+    /* 上一次返回的帧已由调用方消费。此处只移动一次，避免同批帧互相覆盖。 */
+    if (parser->consumed) {
+        parser->used -= parser->consumed;
+        memmove(parser->buf, parser->buf + parser->consumed, parser->used);
+        parser->consumed = 0;
     }
     const size_t cap = sizeof(parser->buf);
     if (data_len > 0) {
@@ -187,27 +179,22 @@ size_t sc_parser_feed(sc_parser_t *parser,
         parser->used += data_len;
     }
 
-    /* 先按 magic 重定位到帧起点 */
-    size_t magic_idx = sc_parser_find_magic(parser->buf, parser->used);
-    if (magic_idx == SIZE_MAX) {
-        /* 整段没 magic, 只保留最后一个字节防止 magic 跨界 */
-        if (parser->used > 0) {
-            parser->buf[0] = parser->buf[parser->used - 1];
-            parser->used = 1;
-        }
-        return 0;
-    }
-    if (magic_idx > 0) {
-        memmove(parser->buf, parser->buf + magic_idx, parser->used - magic_idx);
-        parser->used -= magic_idx;
-    }
-
     size_t produced = 0;
-    while (produced < out_frames_capacity) {
-        if (!sc_parser_take_frame(parser, &out_frames[produced])) {
+    while (produced < out_frames_capacity && parser->consumed < parser->used) {
+        const size_t skip = sc_parser_find_magic(parser->buf + parser->consumed,
+                                                 parser->used - parser->consumed);
+        if (skip == SIZE_MAX) {
+            /* 保留可能跨两次读取的首字节。 */
+            parser->consumed = parser->used - (parser->buf[parser->used - 1] == SC_MAGIC_0);
             break;
         }
-        produced++;
+        parser->consumed += skip;
+        const size_t start = parser->consumed;
+        if (sc_parser_take_frame(parser, &out_frames[produced])) {
+            ++produced;
+        } else if (parser->consumed == start) {
+            break;  /* 等待下一段数据。坏帧则已前进一字节，继续找 magic。 */
+        }
     }
     return produced;
 }

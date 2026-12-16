@@ -1,0 +1,26 @@
+name: Host tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  protocol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the S3 configuration tool with a simulated port
+        run: python3 -m unittest discover -s tools -v
+      - name: Exercise the P4 frame parser and CSI decoder
+        run: |
+          src=Iot_Contest-main/components/uidesign/usb_host_csi
+          cc -std=c11 -Wall -Wextra -Werror -I"$src" tools/test_sc_stream.c \
+            "$src/sc_protocol.c" "$src/csi_push_decode.c" -o "$RUNNER_TEMP/test_sc_stream"
+          "$RUNNER_TEMP/test_sc_stream"

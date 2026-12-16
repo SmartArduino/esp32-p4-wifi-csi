@@ -1,5 +1,7 @@
 # Wi-Fi CSI activity recognition on ESP32-P4
 
+[![Host tests](https://github.com/SmartArduino/esp32-p4-wifi-csi/actions/workflows/host-tests.yml/badge.svg)](https://github.com/SmartArduino/esp32-p4-wifi-csi/actions/workflows/host-tests.yml)
+
 [简体中文](README.zh-CN.md) · [Watch the hardware demo](https://youtu.be/Ptpz9IlcO38) · [Schematics](#hardware) · [First boot](#first-boot) · [USB protocol](Iot_Contest-main/components/uidesign/usb_host_csi/README.md)
 
 **Can Wi-Fi tell walking from sitting?** [Watch the lower-left corner of the screen at 0:54](https://youtu.be/Ptpz9IlcO38?t=54), then [jump to 1:11](https://youtu.be/Ptpz9IlcO38?t=71). The label changes from 行走 (walking) to 坐姿 (sitting). An ESP32-P4 runs the classifier locally using Wi-Fi channel state information (CSI). The camera filming the demo supplies no input to the model.
