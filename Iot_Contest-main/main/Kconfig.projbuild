@@ -1,0 +1,106 @@
+menu "CSI_host Configurations"
+    # config EXAMPLE_ENABLE_SD_CARD
+    #     bool "Enable SD Card"
+    #     default n
+    #     help 
+    #         Enabling this option will initialize the SD card, so the SD card needs to be inserted into the slot. Additionally, if using the Video Player example, an MJPEG format video must be saved on the SD card.
+
+    config USB_SC_BRIDGE_ENABLE
+        bool "Enable USB SC bridge example"
+        default y
+        help
+            Build the USB Host CDC-ACM bridge that receives S3-BaseBoard
+            CSI push events and prints them to the default console.
+
+    choice USB_SC_BRIDGE_VID_PID_POLICY
+        prompt "Device match policy"
+        default USB_SC_BRIDGE_MATCH_ESPRESSIF
+        help
+            Select whether to match the S3's default VID/PID
+            (Espressif 0x303A, default CDC PID 0x4001) or to accept any
+            CDC device that enumerates on the USB Host port.
+        config USB_SC_BRIDGE_MATCH_ESPRESSIF
+            bool "Match S3 default VID/PID (0x303A / 0x4001)"
+        config USB_SC_BRIDGE_MATCH_ANY
+            bool "Match any CDC device (VID/PID ignored)"
+
+    endchoice
+
+    config USB_SC_BRIDGE_VID
+        hex "Target vendor ID (only when not matching any)"
+        default 0x303A
+        depends on USB_SC_BRIDGE_MATCH_ESPRESSIF
+        help
+            S3-BaseBoard 固件使用 Espressif 厂商 ID。
+
+    config USB_SC_BRIDGE_PID
+        hex "Target product ID (only when not matching any)"
+        default 0x4001
+        depends on USB_SC_BRIDGE_MATCH_ESPRESSIF
+        help
+            S3 默认 TINYUSB_CDC_COUNT=1 → PID = 0x4000 | (1 << 0) = 0x4001。
+            若 S3 端修改了 CDC 数量或自定义 PID, 需要在这里覆盖。
+
+    config USB_SC_BRIDGE_INTERFACE_IDX
+        int "CDC data interface index"
+        default 0
+        range 0 15
+        help
+            S3-BaseBoard 只暴露 1 个 CDC 接口, 默认 0。
+
+    config USB_SC_BRIDGE_AUTO_HELLO
+        bool "Send HELLO + GET_CONFIG after link is up"
+        default y
+        help
+            连接稳定后自动发一帧 HELLO 和 GET_CONFIG, 用来在 monitor
+            中看到 S3 的 JSON 配置响应, 验证双向链路可用。
+
+    config USB_SC_BRIDGE_DEBUG_VERBOSE
+        bool "Verbose RESPONSE logging"
+        default n
+        help
+            打开后, 每条 RESPONSE 帧都会打 [RESP] code=0x.. 行。
+            关闭后只打 LOG / STATUS_PUSH / CSI_PUSH, 避免刷屏。
+
+    config USB_SC_BRIDGE_PRINT_CSI_RAW
+        bool "Print CSI raw frames to console"
+        default n
+        help
+            打开后, parser_task 每收到一条 CSI 帧都会打印
+            一行 [CSI] slot=... frame_id=... csi_hex=...。
+            关闭后不再输出 hex, 留给模型推理独占输出。
+            P0-优化: 默认关闭, 避免与 [POSTURE] 行交错刷屏;
+            调试时手动开启即可。
+
+    config USB_SC_BRIDGE_DEDUP_ENABLE
+        bool "Enable CSI duplicate frame dedup (per-slot triplet window)"
+        default y
+        depends on USB_SC_BRIDGE_ENABLE
+        help
+            打开后, USB bridge 在收到每条 CSI 帧时, 会对
+            (slot, frame_id, ts_us) 三元组查窗口(每 slot 4 项环形),
+            命中即视为 S3/USB CDC 推流层重复递交, 直接丢弃、不打印、
+            不喂给推理。
+            关闭后, dedup 查表完全跳过, 所有收到的 CSI 帧(含重复)
+            一律透传到下游; 配合 USB_SC_BRIDGE_PRINT_CSI_RAW 一起打开时,
+            会对每一条帧打印完整 payload(hex 编码, 走堆分配避免栈溢出),
+            便于现场抓包复现 S3 重复递交的原始数据。
+            注意: 无论去重开关如何, csi_dup_monitor 的"连续重复"事件检测
+            仍然运行, 只不去重, 仍可在日志看到重复告警。
+            P0-优化: 默认开启, 与项目既定的"S3 推流层 ~20% 重复率"现实
+            保持一致; 仅在需要完整 payload 抓包 / 离线分析时临时关闭。
+
+    config USB_SC_BRIDGE_ENABLE_POSTURE_DETECT
+        bool "Enable posture detection inference on deduped CSI"
+        default y
+        depends on CSI_POSTURE_DETECT_CSI_POSTURE_S8_V1
+        help
+            打开后, USB bridge 会在收到去重后的 CSI 帧时调用
+            csi_posture_detect 组件进行 4 类姿态推理(需要 csi_posture_detect
+            组件同时被启用), 并把结果以 [POSTURE] 行打印到 console。
+            关闭后, 不会初始化 csi_posture_detect, 也不会消耗推理时间。
+            P0-优化: 默认开启, 模型已修复 real/imag → 幅值转换 bug,
+            4 类识别可用。注意: 该开关仅在
+            CSI_POSTURE_DETECT_CSI_POSTURE_S8_V1=y 时才可见(menuconfig 自动隐藏)。
+
+endmenu

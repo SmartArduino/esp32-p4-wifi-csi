@@ -1,0 +1,89 @@
+menu "models: csi_posture_detect"
+    config CSI_POSTURE_DETECT_CSI_POSTURE_S8_V1
+        bool "csi_posture_s8_v1 (4-class: empty/falling/sitting/walking, dual-channel 8ch)"
+        default y
+
+    config CSI_POSTURE_DETECT_MODEL_TYPE
+        int
+        default 0 if CSI_POSTURE_DETECT_CSI_POSTURE_S8_V1
+
+    choice
+        prompt "model location"
+        default CSI_POSTURE_DETECT_MODEL_IN_FLASH_RODATA
+        help
+            CSI posture detection model location
+        config CSI_POSTURE_DETECT_MODEL_IN_FLASH_RODATA
+            bool "flash_rodata"
+        config CSI_POSTURE_DETECT_MODEL_IN_FLASH_PARTITION
+            bool "flash_partition"
+        config CSI_POSTURE_DETECT_MODEL_IN_SDCARD
+            bool "sdcard"
+    endchoice
+
+    config CSI_POSTURE_DETECT_MODEL_LOCATION
+        int
+        default 0 if CSI_POSTURE_DETECT_MODEL_IN_FLASH_RODATA
+        default 1 if CSI_POSTURE_DETECT_MODEL_IN_FLASH_PARTITION
+        default 2 if CSI_POSTURE_DETECT_MODEL_IN_SDCARD
+
+    config CSI_POSTURE_DETECT_NUM_CLASSES
+        int "Number of output classes (read by sanity check, do not change)"
+        default 4
+        range 2 16
+        help
+            Must match the actual model output dimension. The shipped
+            4-class dual-channel espdl has 4 outputs (empty/falling/sitting/walking).
+
+    config CSI_POSTURE_DETECT_INFERENCE_WINDOW
+        int "Inference sliding window size (frames)"
+        default 20
+        range 4 200
+        help
+            Number of sampling frames that form one inference input.
+            Default 20 matches the training-side window_size in stats.json.
+
+    config CSI_POSTURE_DETECT_INFERENCE_STRIDE
+        int "Inference sliding-window stride (frames)"
+        default 3
+        range 1 100
+        help
+            滑动步长(单位=时间帧, 1 个时间帧 = 4 个板都收到 1 帧)。
+            推理后回退 (window - stride) 帧, 下一次推理在 stride 帧后发生。
+
+            与 test_tool(csi_inference.py INFERENCE_STRIDE=3)对齐:
+            stride=3 意味着窗口间重叠 85%(17/20), 推理更新频率约 3/8.5fps
+            ≈ 0.35s/次, 对姿态变化响应更快, 相邻推理输出更平滑。
+
+            训练侧 preprocess.py DEFAULT_STRIDE=8 是训练采样步长(控制
+            训练样本数量与相关性), 与推理 stride 是不同概念: 训练 stride
+            越大则训练样本越少但越独立; 推理 stride 越小则更新越频繁
+            但计算量越大。ESP32-P4 上每次推理约 16ms, stride=3 时
+            CPU 占用 ~16/350 ≈ 4.6%, 完全可接受。
+
+            stride >= window_size 时等价于无重叠 (每 window 帧 1 次)。
+
+    config CSI_POSTURE_DETECT_SLOT_TIMEOUT_MS
+        int "4-board alignment timeout (ms)"
+        default 200
+        range 20 5000
+        help
+            4 板齐一次最多等待时间。超过该时间后即便未凑齐也允许窗口推进一帧,
+            缺失的板用零填充。避免某板 USB 丢包时窗口永远不前进。
+
+    config CSI_POSTURE_DETECT_USE_PER_SUBCARRIER_NORM
+        bool "Use per-subcarrier Z-score normalization (match training)"
+        default y
+        help
+            开启后按 57 个子载波各自的 mean/std 应用 Z-score, 与训练侧
+            preprocess.py 完全一致, 精度最佳。
+            关闭后回退到单一全局归一化 (mean=0, std=1), 仅用于调试 A/B 对照。
+
+    config CSI_POSTURE_DETECT_MIN_SCORE
+        int "Minimum confidence score (x100, 0~100)"
+        default 50
+        range 0 100
+        help
+            Inference results below this threshold are still returned
+            (so the UI can flag low confidence) but the run_inference
+            return value marks them as low-confidence.
+endmenu

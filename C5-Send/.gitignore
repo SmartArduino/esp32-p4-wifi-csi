@@ -1,0 +1,37 @@
+# ESP-IDF build outputs
+/build/
+/sdkconfig
+/sdkconfig.old
+/*.map
+/*.elf
+/*.bin
+/*.hex
+/*.uf2
+
+# CMake and Ninja temporary files generated at project root
+/CMakeFiles/
+/cmake_install.cmake
+/build.ninja
+/.ninja_deps
+/.ninja_log
+
+# ESP-IDF local caches and helper artifacts
+/.cache/
+/managed_components/
+/dependencies.lock.tmp
+
+# Flash args and generated helper files
+/*-flash_args
+/*-flash_args.in
+/flasher_args.json
+/gdbinit
+/log
+
+# IDE and editor local settings
+/.vscode/
+/.idea/
+*.code-workspace
+
+# OS metadata
+Thumbs.db
+Desktop.ini

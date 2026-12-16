@@ -1,0 +1,4 @@
+## IDF Component Manager Manifest File
+dependencies:
+  espressif/cjson: ^1.7.19
+  idf: '>=4.4.1'

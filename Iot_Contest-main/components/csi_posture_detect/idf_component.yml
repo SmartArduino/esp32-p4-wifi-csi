@@ -1,0 +1,6 @@
+version: "0.1.0"
+license: "MIT"
+description: CSI posture detection model for ESP32-P4. Inputs 4 boards x 57 subcarriers x 20 frames.
+dependencies:
+  espressif/esp-dl:
+    version: "3.3.6"

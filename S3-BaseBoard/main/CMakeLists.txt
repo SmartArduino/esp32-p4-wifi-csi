@@ -1,0 +1,29 @@
+idf_component_register(
+    SRCS
+        "app_main.c"
+        "csi_push.c"
+        "host_config.c"
+        "host_protocol_service.c"
+        "sd_card_storage.c"
+        "sd_file_service.c"
+        "uart_host_link.c"
+        "usb_cdc_host_link.c"
+    INCLUDE_DIRS
+        "."
+    REQUIRES
+        ad9508
+        csi_protocol
+        spi_link
+        esp_app_format
+        esp_adc
+        esp_driver_gpio
+        esp_driver_i2c
+        esp_driver_spi
+        esp_driver_uart
+        esp_timer
+        fatfs
+        nvs_flash
+        sdmmc
+        esp_driver_sdmmc
+        esp_tinyusb
+)

@@ -1,0 +1,27 @@
+# ESP-IDF local outputs
+build/
+build_*/
+managed_components/
+sdkconfig
+sdkconfig.old*
+*.log
+*.pyc
+__pycache__/
+.venv/
+.vscode/
+.idea/
+.clangd
+.DS_Store
+Thumbs.db
+# Device-specific settings and unpublished development notes
+csi_cloud_local.h
+.env
+.env.*
+*.pem
+*.key
+/Iot_Contest-main/components/uidesign/优化方案.txt
+/Iot_Contest-main/components/uidesign/功能说明.txt
+/Iot_Contest-main/components/uidesign/usb_host_csi/报告.txt
+# Raw recordings / archives
+*.mp4
+*.zip

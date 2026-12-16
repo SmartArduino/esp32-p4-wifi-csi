@@ -1,0 +1,17 @@
+idf_component_register(
+    SRCS
+        "app_main.c"
+        "c5_board_identity.c"
+        "c5_capture_control.c"
+        "c5_frame_store.c"
+        "c5_spi_slave_link.c"
+    INCLUDE_DIRS
+        "."
+    REQUIRES
+        csi_protocol
+        spi_link
+        esp_driver_spi
+        esp_wifi
+        nvs_flash
+        esp_timer
+)

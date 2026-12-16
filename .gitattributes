@@ -1,0 +1,8 @@
+*.pdf binary
+*.espdl binary
+*.info -diff
+**/main_design/images/* linguist-generated=true
+**/main_design/guider_fonts/* linguist-generated=true
+**/tools/font_generator/output/* linguist-generated=true
+*.py text eol=lf
+*.sh text eol=lf
