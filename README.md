@@ -68,3 +68,13 @@ The public build has empty Wi-Fi defaults. Cloud requests and remote alerts are 
 [RuView](https://github.com/ruvnet/RuView) explores Wi-Fi sensing and edge inference. [ESPectre](https://github.com/francescopace/espectre) documents ESP32 CSI motion sensing and hardware setup. [Espressif esp-csi](https://github.com/espressif/esp-csi) covers CSI acquisition and examples. These projects are useful references for the signal path and experiments.
 
 The P4 directory includes its [original license](Iot_Contest-main/LICENSE). The [model component manifest](Iot_Contest-main/components/csi_posture_detect/idf_component.yml) lists MIT. Generated UI files carry separate NXP notices. See [component and asset notes](docs/notices.md) for scope.
+
+## More ESP32-P4 projects
+
+These run on the [ESPP4-A dev board](https://github.com/SmartArduino/ESPP4-A), an ESP32-P4 board with dual-band Wi-Fi and BLE inside the module, a 5-inch touch screen and a camera. This CSI project targets the Espressif Function EV Board and has not been ported to it.
+
+- [xiaozhi-esp32-p4-a](https://github.com/SmartArduino/xiaozhi-esp32-p4-a): port of the XiaoZhi AI voice assistant.
+- [esp32-p4-home-hub](https://github.com/SmartArduino/esp32-p4-home-hub): smart-home hub with a built-in MQTT broker and automations.
+- [esp32-p4-ha-panel](https://github.com/SmartArduino/esp32-p4-ha-panel): Home Assistant touch panel with a camera stream.
+- [esp32-p4-airscope](https://github.com/SmartArduino/esp32-p4-airscope): dual-band Wi-Fi analyzer and BLE scanner.
+- [awesome-esp32-p4](https://github.com/SmartArduino/awesome-esp32-p4): 130+ open-source projects for the ESP32-P4.

@@ -60,3 +60,13 @@ python tools/configure_s3.py --port COM7 --enable-p4
 公开版默认 Wi-Fi 凭据为空，停用云端请求及远程上报。ESP-NOW 计数包采用未加密广播。请在参与者知情同意的环境中使用。详见[联网、存储及测试说明](docs/bring-up.md#local-settings)。
 
 相关项目包括 [RuView](https://github.com/ruvnet/RuView)、[ESPectre](https://github.com/francescopace/espectre) 和乐鑫 [esp-csi](https://github.com/espressif/esp-csi)。各部分保留原有署名和许可说明，详见[组件与资源说明](docs/notices.md)。
+
+## 更多 ESP32-P4 项目
+
+下面几个项目运行在 [ESPP4-A 开发板](https://github.com/SmartArduino/ESPP4-A) 上：模组内置双频 Wi-Fi 和 BLE，带 5 寸触摸屏和摄像头。本 CSI 项目基于乐鑫 Function EV Board，尚未移植到这块板子。
+
+- [xiaozhi-esp32-p4-a](https://github.com/SmartArduino/xiaozhi-esp32-p4-a)：小智 AI 语音助手移植。
+- [esp32-p4-home-hub](https://github.com/SmartArduino/esp32-p4-home-hub)：内置 MQTT 服务器和自动化的智能家居中枢。
+- [esp32-p4-ha-panel](https://github.com/SmartArduino/esp32-p4-ha-panel)：Home Assistant 触摸中控屏，带摄像头推流。
+- [esp32-p4-airscope](https://github.com/SmartArduino/esp32-p4-airscope)：双频 Wi-Fi 分析仪和 BLE 扫描。
+- [awesome-esp32-p4](https://github.com/SmartArduino/awesome-esp32-p4)：130 多个 ESP32-P4 开源项目。
